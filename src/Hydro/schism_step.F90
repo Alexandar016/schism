@@ -24,6 +24,9 @@
       use schism_io
       use netcdf
       use misc_modules
+#ifdef USE_YAC
+      use schism_coupling, only: cpl_apply_atm
+#endif
       !double: tspeed; int: ncnst; char*8: cname; single: nodfac,grterm,pcst
       use nodalfactor, only: tidalfactor,ncnst,cname,nodfac,grterm,pcst,tspeed=>speed
 
@@ -599,7 +602,12 @@ real (rkind) :: aux                               ! ustar
 
       if(nws==4) then !include UFS_ATMOS
 
-#ifdef UFS_ATMOS
+#if defined(UFS_ATMOS) || defined(USE_YAC)
+#ifdef USE_YAC
+        !The coupling layer hands over the atmosphere received last (resident
+        !nodes only, see Coupling/schism_coupling_atm.F90)
+        call cpl_apply_atm()
+#endif
         !ESMF not extended to ghosts
         !ESMF only update '2' (at the current time)
         call exchange_p2d(windx2)
@@ -677,7 +685,7 @@ real (rkind) :: aux                               ! ustar
             if(myrank==0) write(16,*)'heat budge model completes...'
           endif !ihconsv.ne.0
 
-#ifndef UFS_ATMOS
+#if !defined(UFS_ATMOS) && !defined(USE_YAC)
           wtime1=wtime2
           wtime2=wtime2+wtiminc
           windx1=windx2
@@ -757,7 +765,7 @@ real (rkind) :: aux                               ! ustar
 
         endif !time>wtime2
 
-#ifndef UFS_ATMOS
+#if !defined(UFS_ATMOS) && !defined(USE_YAC)
         wtratio=(time-wtime1)/wtiminc
 !$OMP parallel do default(shared) private(i)
         do i=1,npa

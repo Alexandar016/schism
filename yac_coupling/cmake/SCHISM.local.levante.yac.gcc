@@ -1,0 +1,19 @@
+# DKRZ Levante, gcc 11.2.0 + OpenMPI 4.1.2, for the SCHISM-YAC coupling.
+# UNTESTED. Based on SCHISM's own cmake/SCHISM.local.levante.gcc.
+# Use after: source yac_coupling/scripts/env_levante.sh
+#   scripts/build_schism_yac.sh BUILD_DIR yac_coupling/cmake/SCHISM.local.levante.yac.gcc
+
+set (SCHISM_EXE_BASENAME pschism_LEVANTE_GCC CACHE STRING "Base name of the executable")
+
+set(CMAKE_Fortran_COMPILER "$ENV{MPIF90}" CACHE PATH "MPI Fortran compiler")
+set(CMAKE_C_COMPILER "$ENV{MPICC}" CACHE PATH "MPI C compiler")
+
+execute_process(COMMAND nf-config --prefix OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE NETCDF_FORTRAN_PREFIX)
+set(NetCDF_FORTRAN_DIR "${NETCDF_FORTRAN_PREFIX}" CACHE PATH "Path to NetCDF Fortran library")
+execute_process(COMMAND nc-config --prefix OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE NETCDF_C_PREFIX)
+set(NetCDF_C_DIR "${NETCDF_C_PREFIX}" CACHE PATH "Path to NetCDF C library")
+
+set(CMAKE_Fortran_FLAGS_RELEASE "-O2 -ffree-line-length-none -fallow-argument-mismatch" CACHE STRING "Fortran flags" FORCE)
+
+# where the coupling layer finds YAC (pkg-config; PKG_CONFIG_PATH is set by env_levante.sh)
+set(YAC_ROOT "$ENV{YAC_ROOT}" CACHE PATH "Installation of YAC")

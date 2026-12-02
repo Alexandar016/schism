@@ -300,7 +300,7 @@
         wtime1=ninv*wtiminc
         wtime2=(ninv+1)*wtiminc
 
-#ifdef UFS_ATMOS
+#if defined(UFS_ATMOS) || defined(USE_YAC)
 !         Init (some are init'ed in _init)
           windx1=0._rkind; windy1=0._rkind; windx2=0._rkind; windy2=0._rkind
           pr1=real(1.e5,rkind); pr2=real(1.e5,rkind)

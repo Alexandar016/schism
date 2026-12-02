@@ -1,0 +1,10 @@
+# Local Ubuntu workstation (gfortran + OpenMPI), used for development of the
+# SCHISM-YAC coupling. Levante counterpart: SCHISM.local.levante.yac.gcc.
+set(CMAKE_Fortran_COMPILER "mpif90" CACHE PATH "MPI Fortran compiler")
+set(CMAKE_C_COMPILER "mpicc" CACHE PATH "MPI C compiler")
+set(CMAKE_Fortran_FLAGS_RELEASE "-O2 -ffree-line-length-none -fallow-argument-mismatch" CACHE STRING "Fortran flags" FORCE)
+set(SCHISM_EXE_BASENAME pschism_WS_GCC CACHE STRING "Base name of the executable")
+execute_process(COMMAND nf-config --prefix OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE NETCDF_FORTRAN_PREFIX)
+set(NetCDF_FORTRAN_DIR "${NETCDF_FORTRAN_PREFIX}" CACHE PATH "Path to NetCDF Fortran library")
+execute_process(COMMAND nc-config --prefix OUTPUT_STRIP_TRAILING_WHITESPACE OUTPUT_VARIABLE NETCDF_C_PREFIX)
+set(NetCDF_C_DIR "${NETCDF_C_PREFIX}" CACHE PATH "Path to NetCDF C library")

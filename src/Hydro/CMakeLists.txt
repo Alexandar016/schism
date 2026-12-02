@@ -22,6 +22,16 @@ endif()
 #  set (hydro_extra_src ${hydro_extra_src} harm.F90)
 #endif()
 
+if(USE_YAC)
+  # Coupling layer: coupler (the only file naming YAC symbols), basic module,
+  # partner module (atmosphere). They depend on Core only.
+  set (hydro_extra_src ${hydro_extra_src}
+       ${CMAKE_CURRENT_SOURCE_DIR}/../Coupling/schism_coupler_yac.F90
+       ${CMAKE_CURRENT_SOURCE_DIR}/../Coupling/schism_coupling_atm.F90
+       ${CMAKE_CURRENT_SOURCE_DIR}/../Coupling/schism_coupling.F90)
+  include_directories(${YAC_STATIC_INCLUDE_DIRS})
+endif()
+
 message(STATUS "hydro_extra_src=${hydro_extra_src}")
 
 if(USE_FABM)
@@ -52,6 +62,10 @@ list( APPEND locallibs hydro)
 message(STATUS "Mod libraries: ${schismmodlibs}")
 add_dependencies(hydro core ${schismmodlibs})
 target_link_libraries(hydro core ${schismmodlibs} ${NetCDFLIBS} MPI::MPI_Fortran)
+
+if(USE_YAC)
+  target_link_libraries(hydro ${YAC_STATIC_LDFLAGS})
+endif()
 
 if(NOT NO_PARMETIS)
   target_link_libraries(hydro parmetis)

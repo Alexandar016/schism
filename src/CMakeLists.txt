@@ -80,6 +80,20 @@ define_opt(BLD_STANDALONE "Standalone build mode" ON)
 define_opt(SH_MEM_COMM "Shared mem communicator" OFF)
 define_opt(BUILD_TOOLS "Build pschism and all the utilities" ON)
 define_opt(BUILD_SHARED_LIBS "Build SCHISM shared libraries" OFF)
+# Online coupling to other models (e.g. ICON-CLM) through YAC. Implies the
+# externally forced mode (nws=4, ihconsv=1) as UFS_ATMOS does, but needs no
+# ESMF. Sources in Coupling/; see ../yac_coupling/README.md.
+# YAC is found with pkg-config: put <yac>/lib/pkgconfig (and the one of YAXT)
+# in PKG_CONFIG_PATH, or set YAC_ROOT.
+define_opt(USE_YAC "Couple SCHISM to other models with YAC" OFF)
+if(USE_YAC)
+  find_package(PkgConfig REQUIRED)
+  if(YAC_ROOT)
+    set(ENV{PKG_CONFIG_PATH} "${YAC_ROOT}/lib/pkgconfig:$ENV{PKG_CONFIG_PATH}")
+  endif()
+  pkg_check_modules(YAC REQUIRED yac-mci)
+  message(STATUS "YAC ${YAC_VERSION}: include ${YAC_STATIC_INCLUDE_DIRS}, libs ${YAC_STATIC_LDFLAGS}")
+endif()
 
 if(NOT DEFINED TVD_LIM)
   message(WARNING "TVD_LIM must be provided, either in the cache. It must be one of SB, VL, MM or OS for Superbee, Van Leer, Minmod, or Osher. Default is VL")

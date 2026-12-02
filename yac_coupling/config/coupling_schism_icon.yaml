@@ -1,0 +1,84 @@
+# Coupling configuration for ICON(-CLM) <-> SCHISM through YAC.
+#
+# Components and grids
+#   icon_atm / icon_atmos_grid   the ComIn plugin of ICON (or the toy atmosphere)
+#   schism   / schism_grid       SCHISM
+#
+# Exchange pattern: both sides compute a step, then exchange (YAC lag 1 on
+# both sides, see "Lag" in YAC's time handling guide). The data a model
+# receives at the end of a step is used in the next step.
+#
+# Coupling period: a multiple of the time steps of both models (ICON-CLM
+# typically 360-400 s, SCHISM 90-150 s). Data are averaged over the period
+# (time_reduction: average), i.e. SCHISM gets the mean atmosphere of the last
+# period and ICON the mean SST of the last period.
+#
+# Interpolation
+#   ICON -> SCHISM  ICON cell centres to SCHISM nodes: the 4 nearest cells,
+#                   distance weighted. max_search_distance (degrees) must be
+#                   larger than a few ICON cell sizes; a SCHISM node without
+#                   ICON cells in that distance gets the fixed value, which
+#                   SCHISM refuses (ICON must cover the SCHISM domain).
+#   SCHISM -> ICON  SCHISM nodes to ICON cell centres: linear interpolation
+#                   in the SCHISM element that contains the cell centre. ICON
+#                   cells outside the SCHISM mesh get the fixed value; the
+#                   ICON plugin leaves their SST alone.
+
+definitions:
+  components:
+    atm: &atm
+      component: icon_atm
+      grid: icon_atmos_grid
+    ocn: &ocn
+      component: schism
+      grid: schism_grid
+
+  lag_and_reduction: &lag_and_reduction
+    time_reduction: average
+    src_lag: 1
+    tgt_lag: 1
+
+  atm2ocn: &atm2ocn
+    <<: *lag_and_reduction
+    source: *atm
+    target: *ocn
+  ocn2atm: &ocn2atm
+    <<: *lag_and_reduction
+    source: *ocn
+    target: *atm
+
+  interp_stacks:
+    atm2ocn_stack: &atm2ocn_stack
+      interpolation:
+        - nnn:
+            n: 4
+            weighted: distance_weighted
+            max_search_distance: 2.0
+        - fixed:
+            user_value: -9999.0
+    ocn2atm_stack: &ocn2atm_stack
+      interpolation:
+        - average:
+            weighted: barycentric_coordinate
+            partial_coverage: true
+        - fixed:
+            user_value: -9999.0
+
+timestep_unit: ISO_format
+calendar: proleptic-gregorian
+
+coupling:
+  - <<: [ *atm2ocn, *atm2ocn_stack ]
+    coupling_period: PT1H
+    field: [eastward_wind_10m,
+            northward_wind_10m,
+            air_pressure_at_sea_level,
+            air_temperature_2m,
+            specific_humidity_2m,
+            surface_downwelling_shortwave_flux,
+            surface_downwelling_longwave_flux,
+            precipitation_flux,
+            snowfall_flux]
+  - <<: [ *ocn2atm, *ocn2atm_stack ]
+    coupling_period: PT1H
+    field: [sea_surface_temperature]

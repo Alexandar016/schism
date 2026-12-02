@@ -779,7 +779,7 @@
       if(ihconsv/=0.and.myrank==0) write(16,*)'Turb. Fluxes: Zeng et al.(98)'
 #endif
 
-#ifdef UFS_ATMOS
+#if defined(UFS_ATMOS) || defined(USE_YAC)
       if(nws/=4) call parallel_abort('INIT: UFS_ATMOS must use nws=4')
 #endif
 

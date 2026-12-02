@@ -76,8 +76,14 @@
 program schism_driver
   use schism_msgp, only: nscribes,parallel_init,parallel_finalize,parallel_abort
   use schism_version
+#ifdef USE_YAC
+  use schism_coupling, only: cpl_world_init,cpl_init,cpl_world_finalise
+#endif
   implicit none
   character(len=20) :: cli
+#ifdef USE_YAC
+  integer :: comm_schism
+#endif
 
 #ifdef OLDIO
   nscribes=0
@@ -107,30 +113,59 @@ program schism_driver
   endif
 #endif
 
+#ifdef USE_YAC
+  !Start MPI and, if a coupling configuration exists, split the processes of
+  !the coupled run; SCHISM then uses the communicator of its own processes
+  call cpl_world_init(comm_schism)
+  call parallel_init(comm_schism)
+  call cpl_init
+#else
   call parallel_init
+#endif
 
   call schism_main
   call parallel_finalize
+#ifdef USE_YAC
+  call cpl_world_finalise !MPI was started by cpl_world_init
+#endif
  
 end program schism_driver
 
 subroutine schism_main
 !  use schism_msgp, only: myrank !! debug only
+#ifdef USE_YAC
+  use schism_coupling, only: cpl_setup,cpl_exchange,cpl_finalise
+#endif
   implicit none
   integer :: it,iths,ntime
 
 #ifdef OLDIO
   call schism_init(0,'./',iths,ntime)
+#ifdef USE_YAC
+  call cpl_setup(iths,ntime) !definition phase of the coupling
+#endif
   do it=iths+1,ntime
     call schism_step(it)
+#ifdef USE_YAC
+    call cpl_exchange(it) !compute, then exchange: send SST, receive atmosphere
+#endif
   enddo !it
   call schism_finalize
 #else
   call schism_init0(iths,ntime)
+#ifdef USE_YAC
+  call cpl_setup(iths,ntime) !definition phase; collective, scribes included
+#endif
   do it=iths+1,ntime
     call schism_step0(it)
+#ifdef USE_YAC
+    call cpl_exchange(it) !compute, then exchange: send SST, receive atmosphere
+#endif
   enddo !it
   call schism_finalize0
+#endif
+#ifdef USE_YAC
+  call cpl_finalise
 #endif
 
 end subroutine schism_main
